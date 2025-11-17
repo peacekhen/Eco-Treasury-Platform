@@ -1,0 +1,213 @@
+# Environmental Impact Grant Platform
+
+A decentralized ecosystem funding platform that enables transparent grant creation, application management, and automated fund distribution for environmental projects. This smart contract facilitates eco-friendly initiatives by connecting grant creators with environmental project applicants through a trustless, blockchain-based system built on the Stacks blockchain using Clarity.
+
+##  Table of Contents
+- [Overview](#overview)
+- [Features](#features)
+- [Smart Contract Architecture](#smart-contract-architecture)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Function Reference](#function-reference)
+- [Error Codes](#error-codes)
+
+##  Overview
+The Environmental Impact Grant Platform enables:
+
+- **Grant Creators**: Launch environmental grant programs with customizable parameters
+- **Funders**: Contribute STX tokens to support environmental initiatives
+- **Applicants**: Submit project proposals for funding consideration
+- **Administrators**: Review, approve, or reject applications transparently
+- **Beneficiaries**: Claim approved funds directly to their wallets
+
+All operations are recorded on-chain, ensuring complete transparency and auditability.
+
+##  Features
+### For Grant Administrators
+- Create unlimited grant programs with custom funding amounts
+- Set maximum number of beneficiaries per program
+- Accept contributions from multiple funders
+- Review and approve/reject applications
+- Toggle program status (open/closed)
+- Withdraw unused funds when program is closed
+
+### For Applicants
+- Browse available grant programs
+- Submit detailed project proposals
+- Track application status in real-time
+- Claim approved funds directly
+- One application per program (prevents spam)
+
+### Security Features
+-  Role-based access control
+-  Duplicate application prevention
+-  Input validation for all parameters
+-  Treasury balance verification before disbursement
+-  Double-claiming prevention
+-  Comprehensive error handling
+
+##  Smart Contract Architecture
+### Data Structures
+
+#### Environmental Programs Map
+```clarity
+{
+  program-title: string-ascii 50,
+  program-details: string-ascii 500,
+  funding-per-project: uint,
+  program-administrator: principal,
+  accepting-applications: bool,
+  total-contributed: uint,
+  maximum-beneficiaries: uint,
+  current-applicants: uint
+}
+```
+
+#### Project Submissions Map
+```clarity
+{
+  program-identifier: uint,
+  project-owner: principal,
+  initiative-name: string-ascii 100,
+  initiative-details: string-ascii 500,
+  funding-requested: uint,
+  submission-status: string-ascii 20,
+  reviewed-by: optional principal,
+  funds-disbursed: bool
+}
+```
+
+### Status Flow
+
+```
+PENDING → APPROVED → COMPLETED
+    ↓
+REJECTED
+```
+
+##  Installation
+### Prerequisites
+
+- [Clarinet](https://github.com/hirosystems/clarinet) - Clarity development environment
+- [Node.js](https://nodejs.org/) (v14 or higher)
+- [Stacks Wallet](https://www.hiro.so/wallet) for testnet/mainnet deployment
+
+### Setup
+
+1. Clone the repository:
+```bash
+git clone <your-repo-url>
+cd environmental-grant-platform
+```
+
+2. Install Clarinet (if not already installed):
+```bash
+# macOS/Linux
+brew install clarinet
+
+# Windows
+winget install clarinet
+```
+
+3. Initialize the project:
+```bash
+clarinet integrate
+```
+
+4. Check contract for errors:
+```bash
+clarinet check
+```
+
+##  Usage
+### Creating a Grant Program
+
+```clarity
+(contract-call? .environmental-grant-platform establish-grant-program
+  "Ocean Cleanup Initiative"
+  "Supporting projects that remove plastic from oceans and waterways"
+  u5000000  ;; 5 STX per project
+  u10       ;; Maximum 10 beneficiaries
+)
+```
+
+### Contributing Funds
+
+```clarity
+(contract-call? .environmental-grant-platform contribute-to-program
+  u1        ;; Program ID
+  u50000000 ;; 50 STX contribution
+)
+```
+
+### Submitting an Application
+
+```clarity
+(contract-call? .environmental-grant-platform submit-project-application
+  u1  ;; Program ID
+  "Beach Cleanup Robots"
+  "Autonomous robots that collect microplastics from sandy beaches using AI vision"
+  u5000000  ;; Requesting 5 STX
+)
+```
+
+### Approving an Application (Administrator Only)
+
+```clarity
+(contract-call? .environmental-grant-platform authorize-submission
+  u1  ;; Submission ID
+)
+```
+
+### Claiming Approved Funds (Beneficiary)
+
+```clarity
+(contract-call? .environmental-grant-platform withdraw-approved-funds
+  u1  ;; Submission ID
+)
+```
+
+##  Function Reference
+### Read-Only Functions
+
+| Function | Description | Parameters | Returns |
+|----------|-------------|------------|---------|
+| `fetch-program-details` | Get program information | `program-identifier: uint` | Program details or none |
+| `fetch-submission-details` | Get submission information | `submission-identifier: uint` | Submission details or none |
+| `fetch-program-treasury` | Get program balance | `program-identifier: uint` | Treasury balance |
+| `check-existing-application` | Check if user applied | `applicant-address: principal, program-identifier: uint` | Boolean |
+| `fetch-latest-program-id` | Get current program count | None | Latest program ID |
+| `fetch-latest-submission-id` | Get current submission count | None | Latest submission ID |
+| `verify-program-administrator` | Check if address is admin | `program-identifier: uint, caller-address: principal` | Boolean |
+
+### Public Functions - Grant Management
+
+| Function | Description | Access | Parameters |
+|----------|-------------|--------|------------|
+| `establish-grant-program` | Create new grant program | Anyone | `program-title, program-details, funding-per-project, maximum-beneficiaries` |
+| `contribute-to-program` | Add funds to program | Anyone | `program-identifier, contribution-amount` |
+| `modify-program-status` | Toggle open/closed | Administrator | `program-identifier` |
+| `reclaim-program-funds` | Withdraw unused funds | Administrator | `program-identifier` |
+
+### Public Functions - Application Management
+
+| Function | Description | Access | Parameters |
+|----------|-------------|--------|------------|
+| `submit-project-application` | Submit new application | Anyone | `program-identifier, initiative-name, initiative-details, funding-requested` |
+| `authorize-submission` | Approve application | Administrator | `submission-identifier` |
+| `decline-submission` | Reject application | Administrator | `submission-identifier` |
+| `withdraw-approved-funds` | Claim approved grant | Beneficiary | `submission-identifier` |
+
+##  Error Codes
+| Code | Constant | Description |
+|------|----------|-------------|
+| u100 | `ERR-UNAUTHORIZED-ACCESS` | Caller lacks required permissions |
+| u101 | `ERR-RESOURCE-NOT-FOUND` | Program or submission doesn't exist |
+| u102 | `ERR-DUPLICATE-ENTRY` | Resource already exists |
+| u103 | `ERR-INSUFFICIENT-BALANCE` | Treasury balance too low |
+| u104 | `ERR-INVALID-PARAMETER` | Invalid input parameter |
+| u105 | `ERR-PROGRAM-DISABLED` | Program not accepting applications |
+| u106 | `ERR-DUPLICATE-APPLICATION` | User already applied to this program |
+| u107 | `ERR-INVALID-STATUS` | Invalid status for this operation |
+| u108 | `ERR-ALREADY-PROCESSED` | Funds already claimed |
+| u109 | `ERR-PERMISSION-DENIED` | Action not allowed for this user |
